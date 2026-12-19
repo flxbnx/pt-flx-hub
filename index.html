@@ -342,7 +342,6 @@
         if (!win && typeof fallbackViewerFn === 'function') fallbackViewerFn(cached, meta);
         return Promise.resolve();
       }
-      // Open synchronously inside click gesture to avoid popup blockers
       const win = window.open('', '_blank');
       if (win) {
         try {
