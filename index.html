@@ -6,6 +6,8 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#141824" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Private Workspace Hub</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23161B29'/%3E%3Crect x='8' y='15' width='16' height='11' rx='2.5' fill='none' stroke='%23F2C96B' stroke-width='2.2'/%3E%3Cpath d='M11.5 15v-3.5a4.5 4.5 0 0 1 9 0V15' fill='none' stroke='%23F2C96B' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
   <style>
@@ -70,15 +72,23 @@
     .sub {
       font-size: 13.4px;
       color: #A7B1C8;
-      margin: 0 0 22px;
+      margin: 0 0 20px;
       line-height: 1.5;
+    }
+    .sr-user {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
     }
     .field {
       position: relative;
       display: flex;
       align-items: center;
     }
-    input {
+    input[type="password"], input[type="text"].pw {
       width: 100%;
       padding: 13px 44px 13px 14px;
       border-radius: 12px;
@@ -89,7 +99,7 @@
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    input:focus {
+    input[type="password"]:focus, input[type="text"].pw:focus {
       border-color: #F2C96B;
       box-shadow: 0 0 0 3px rgba(242, 201, 107, 0.16);
     }
@@ -107,9 +117,31 @@
       border-radius: 8px;
     }
     .eye:hover { color: #F4F2EC; background: rgba(255,255,255,0.06); }
+    .remember-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.8px;
+      color: #C4CDE2;
+    }
+    .remember-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .remember-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #F2C96B;
+      cursor: pointer;
+    }
     .submit {
       width: 100%;
-      margin-top: 13px;
+      margin-top: 14px;
       padding: 13px 16px;
       border-radius: 12px;
       border: none;
@@ -141,32 +173,97 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    #appFrame {
+
+    /* Unlocked Shell + Mobile-First Workspace Switcher */
+    #shell {
       position: fixed;
       inset: 0;
+      display: none;
+      flex-direction: column;
+      background: #0E1322;
+    }
+    #shell.open { display: flex; }
+    .hub-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: max(6px, env(safe-area-inset-top)) 12px 6px;
+      background: #101627;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      z-index: 20;
+    }
+    .hub-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .hub-tabs::-webkit-scrollbar { display: none; }
+    .hub-btn {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05);
+      color: #CBD5E1;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .hub-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .hub-btn.active {
+      background: #F2C96B;
+      color: #141824;
+      border-color: #F2C96B;
+    }
+    .hub-lock {
+      border: 1px solid rgba(252,165,165,0.3);
+      background: rgba(244,63,94,0.12);
+      color: #FDA4AF;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .hub-lock:hover { background: rgba(244,63,94,0.22); }
+    #appFrame {
+      flex: 1 1 auto;
       width: 100%;
       height: 100%;
       border: 0;
-      display: none;
       background: #F6F4EF;
     }
-    #appFrame.open { display: block; }
   </style>
 </head>
 <body>
   <main class="gate" id="gate">
-    <form id="unlockForm" class="card" autocomplete="off">
+    <form id="unlockForm" class="card" method="post" action="javascript:void(0)" autocomplete="on">
       <span class="pill">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         <span>Encrypted Vault</span>
       </span>
       <h1>Private Workspace Hub</h1>
-      <p class="sub">Enter your access passcode to decrypt the workspace locally in your browser.</p>
+      <p class="sub">Enter your passcode once — this device stays unlocked for 30 days (Face ID / password-manager autofill supported).</p>
+      <input class="sr-user" type="text" name="username" value="workspace-hub" autocomplete="username" tabindex="-1" aria-hidden="true" />
       <div class="field">
-        <input id="pwInput" type="password" autocomplete="current-password" placeholder="Enter passcode" required autofocus />
+        <input id="pwInput" class="pw" name="password" type="password" autocomplete="current-password" placeholder="Enter passcode" required autofocus />
         <button type="button" class="eye" id="toggleEye" aria-label="Toggle passcode visibility" title="Show or hide passcode">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
+      </div>
+      <div class="remember-row">
+        <label class="remember-label">
+          <input type="checkbox" id="rememberChk" checked />
+          <span>Remember on this device (30 days)</span>
+        </label>
       </div>
       <button id="goBtn" class="submit" type="submit">Unlock Workspace →</button>
       <div id="statusMsg" class="msg" role="status" aria-live="polite"></div>
@@ -177,25 +274,72 @@
     </form>
   </main>
 
-  <iframe id="appFrame" title="Private Workspace"></iframe>
+  <div id="shell">
+    <div class="hub-bar">
+      <div class="hub-tabs">
+        <button class="hub-btn" id="btnViewReview" type="button">💬 Review &amp; Comment Studio</button>
+        <button class="hub-btn" id="btnViewWarroom" type="button">🧭 Full 14-Tab War Room</button>
+      </div>
+      <button class="hub-lock" id="btnTopLock" type="button" title="Lock workspace and clear saved key on this device">🔒 Lock</button>
+    </div>
+    <iframe id="appFrame" title="Private Workspace"></iframe>
+  </div>
 
   <script>
   (function() {
     const ITERATIONS = 600000;
+    const SESSION_KEY = 'pt_hub_device_session_v1';
+    const REMEMBER_MS = 30 * 24 * 60 * 60 * 1000;
+
     const gate = document.getElementById('gate');
+    const shell = document.getElementById('shell');
     const form = document.getElementById('unlockForm');
     const pwInput = document.getElementById('pwInput');
+    const rememberChk = document.getElementById('rememberChk');
     const toggleEye = document.getElementById('toggleEye');
     const goBtn = document.getElementById('goBtn');
     const statusMsg = document.getElementById('statusMsg');
     const appFrame = document.getElementById('appFrame');
+    const btnViewReview = document.getElementById('btnViewReview');
+    const btnViewWarroom = document.getElementById('btnViewWarroom');
+    const btnTopLock = document.getElementById('btnTopLock');
 
     let aesKey = null;
     let manifest = null;
+    let warroomHtmlCache = null;
+    let reviewHtmlCache = null;
+    let activeView = 'warroom';
+
     const blobUrlPromises = new Map();
     const resolvedBlobUrls = new Map();
     const textPromises = new Map();
     const inflightBytes = new Map();
+
+    // Parse URL hash safely (supports #review, #warroom, and 1-tap #k=<passcode>&view=review which strips #k immediately!)
+    function parseHashParams() {
+      const raw = (location.hash || '').replace(/^#/, '');
+      const out = { view: '', k: '', rawHash: raw };
+      if (!raw) return out;
+      if (raw === 'review' || raw === 'warroom') {
+        out.view = raw;
+        return out;
+      }
+      if (raw.includes('=')) {
+        const sp = new URLSearchParams(raw);
+        if (sp.get('k')) out.k = sp.get('k');
+        if (sp.get('view')) out.view = sp.get('view');
+        if (raw.startsWith('review&')) out.view = 'review';
+        if (raw.startsWith('warroom&')) out.view = 'warroom';
+      }
+      return out;
+    }
+
+    const initHash = parseHashParams();
+    if (initHash.k) {
+      // Immediately strip key from browser URL bar & history before anything renders
+      const cleanHash = initHash.view ? ('#' + initHash.view) : '';
+      try { history.replaceState(null, '', location.pathname + location.search + cleanHash); } catch (e) {}
+    }
 
     toggleEye.addEventListener('click', () => {
       pwInput.type = pwInput.type === 'password' ? 'text' : 'password';
@@ -205,6 +349,10 @@
     function setStatus(text, isError) {
       statusMsg.textContent = text || '';
       statusMsg.className = isError ? 'msg err' : 'msg';
+    }
+
+    function bytesToHex(u8) {
+      return Array.from(u8).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
     function normalizePath(raw, baseDir) {
@@ -229,14 +377,14 @@
       return joined;
     }
 
-    async function deriveKey(passcode, salt) {
+    async function deriveKey(passcode, salt, extractable) {
       const enc = new TextEncoder().encode(passcode);
       const baseKey = await crypto.subtle.importKey('raw', enc, 'PBKDF2', false, ['deriveKey']);
       return crypto.subtle.deriveKey(
         { name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' },
         baseKey,
         { name: 'AES-GCM', length: 256 },
-        false,
+        Boolean(extractable),
         ['decrypt']
       );
     }
@@ -262,9 +410,7 @@
       return Object.assign({ path: norm }, entry);
     }
 
-    function has(raw, baseDir) {
-      return Boolean(getMeta(raw, baseDir));
-    }
+    function has(raw, baseDir) { return Boolean(getMeta(raw, baseDir)); }
 
     async function getBytes(raw, baseDir) {
       const meta = getMeta(raw, baseDir);
@@ -381,7 +527,39 @@
       });
     }
 
+    async function switchView(view) {
+      if (!aesKey || !manifest) return;
+      const target = (view === 'review' && manifest.review) ? 'review' : 'warroom';
+      activeView = target;
+      btnViewReview.classList.toggle('active', target === 'review');
+      btnViewWarroom.classList.toggle('active', target === 'warroom');
+      try {
+        history.replaceState(null, '', location.pathname + location.search + (target === 'review' ? '#review' : ''));
+      } catch (e) {}
+
+      if (target === 'review') {
+        if (!reviewHtmlCache) {
+          const enc = await fetchEncBytes('./vault/' + manifest.review);
+          const plain = await decryptBlobWithKey(enc, aesKey);
+          reviewHtmlCache = new TextDecoder().decode(plain);
+        }
+        appFrame.srcdoc = reviewHtmlCache;
+      } else {
+        if (!warroomHtmlCache) {
+          const enc = await fetchEncBytes('./vault/' + manifest.app);
+          const plain = await decryptBlobWithKey(enc, aesKey);
+          warroomHtmlCache = new TextDecoder().decode(plain);
+        }
+        appFrame.srcdoc = warroomHtmlCache;
+      }
+    }
+
+    function clearSavedDeviceSession() {
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    }
+
     function lock() {
+      clearSavedDeviceSession();
       for (const url of resolvedBlobUrls.values()) {
         try { URL.revokeObjectURL(url); } catch (e) {}
       }
@@ -391,58 +569,68 @@
       inflightBytes.clear();
       aesKey = null;
       manifest = null;
+      warroomHtmlCache = null;
+      reviewHtmlCache = null;
       delete window.__VAULT__;
-      appFrame.classList.remove('open');
+      shell.classList.remove('open');
       appFrame.srcdoc = '';
       gate.classList.remove('hidden');
       pwInput.value = '';
-      setStatus('Workspace locked.', false);
+      setStatus('Workspace locked & device key cleared.', false);
       setTimeout(() => pwInput.focus(), 50);
     }
 
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
-      const code = pwInput.value;
-      if (!code) return;
+    async function finishUnlock(key, parsedManifest, saltHex, shouldRemember, preferredView) {
+      aesKey = key;
+      manifest = parsedManifest;
+
+      if (shouldRemember) {
+        try {
+          const jwk = await crypto.subtle.exportKey('jwk', key);
+          localStorage.setItem(SESSION_KEY, JSON.stringify({ jwk, saltHex, exp: Date.now() + REMEMBER_MS }));
+        } catch (e) {}
+      } else {
+        clearSavedDeviceSession();
+      }
+
+      window.__VAULT__ = {
+        normalize: normalizePath,
+        has,
+        getMeta,
+        getBytes,
+        peekBlobUrl,
+        getBlobUrl,
+        getText,
+        download,
+        openNewTab,
+        openTextTab,
+        switchView,
+        lock,
+        initialHash: (initHash.rawHash || '').replace(/&?k=[^&]*/g, '')
+      };
+
+      pwInput.value = '';
+      setStatus('', false);
+      gate.classList.add('hidden');
+      shell.classList.add('open');
+
+      const startView = (preferredView === 'review' || (!preferredView && initHash.view === 'review')) ? 'review' : 'warroom';
+      await switchView(startView);
+    }
+
+    async function unlockWithPasscode(code, shouldRemember, preferredView) {
       goBtn.disabled = true;
-      setStatus('Deriving encryption key…', false);
+      setStatus('Unlocking workspace…', false);
       try {
         const manifestEnc = await fetchEncBytes('./vault/manifest.enc');
         if (manifestEnc.byteLength < 44) throw new Error('Corrupted vault header');
         const salt = manifestEnc.slice(0, 16);
         const iv = manifestEnc.slice(16, 28);
         const ct = manifestEnc.slice(28);
-        const key = await deriveKey(code, salt);
-        setStatus('Decrypting workspace manifest…', false);
+        const key = await deriveKey(code, salt, shouldRemember);
         const manifestPlain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
         const parsedManifest = JSON.parse(new TextDecoder().decode(manifestPlain));
-        setStatus('Loading encrypted workspace…', false);
-        const appEnc = await fetchEncBytes('./vault/' + parsedManifest.app);
-        const appPlain = await decryptBlobWithKey(appEnc, key);
-        const appHtml = new TextDecoder().decode(appPlain);
-
-        aesKey = key;
-        manifest = parsedManifest;
-        window.__VAULT__ = {
-          normalize: normalizePath,
-          has,
-          getMeta,
-          getBytes,
-          peekBlobUrl,
-          getBlobUrl,
-          getText,
-          download,
-          openNewTab,
-          openTextTab,
-          lock,
-          initialHash: (location.hash || '').replace('#', '')
-        };
-
-        pwInput.value = '';
-        setStatus('', false);
-        gate.classList.add('hidden');
-        appFrame.srcdoc = appHtml;
-        appFrame.classList.add('open');
+        await finishUnlock(key, parsedManifest, bytesToHex(salt), shouldRemember, preferredView);
       } catch (err) {
         aesKey = null;
         manifest = null;
@@ -451,7 +639,55 @@
       } finally {
         goBtn.disabled = false;
       }
+    }
+
+    async function tryAutoUnlock() {
+      // Priority 1: 1-tap #k= link (already stripped from address bar!)
+      if (initHash.k) {
+        await unlockWithPasscode(initHash.k, true, initHash.view || 'review');
+        return;
+      }
+      // Priority 2: 30-day remembered device key (instant <150ms!)
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
+      if (!saved || !saved.jwk || !saved.exp || Date.now() > saved.exp) {
+        clearSavedDeviceSession();
+        return;
+      }
+      goBtn.disabled = true;
+      setStatus('Restoring saved device session…', false);
+      try {
+        const manifestEnc = await fetchEncBytes('./vault/manifest.enc');
+        const salt = manifestEnc.slice(0, 16);
+        const iv = manifestEnc.slice(16, 28);
+        const ct = manifestEnc.slice(28);
+        if (saved.saltHex && bytesToHex(salt) !== saved.saltHex) {
+          throw new Error('Salt rotated');
+        }
+        const key = await crypto.subtle.importKey('jwk', saved.jwk, { name: 'AES-GCM' }, true, ['decrypt']);
+        const manifestPlain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+        const parsedManifest = JSON.parse(new TextDecoder().decode(manifestPlain));
+        await finishUnlock(key, parsedManifest, bytesToHex(salt), true, initHash.view || '');
+      } catch (err) {
+        clearSavedDeviceSession();
+        setStatus('', false);
+      } finally {
+        goBtn.disabled = false;
+      }
+    }
+
+    btnViewReview.addEventListener('click', () => switchView('review'));
+    btnViewWarroom.addEventListener('click', () => switchView('warroom'));
+    btnTopLock.addEventListener('click', lock);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = pwInput.value;
+      if (!code) return;
+      await unlockWithPasscode(code, rememberChk.checked, initHash.view || '');
     });
+
+    tryAutoUnlock();
   })();
   </script>
 </body>
