@@ -687,6 +687,23 @@
       await unlockWithPasscode(code, rememberChk.checked, initHash.view || '');
     });
 
+    window.addEventListener('hashchange', async () => {
+      const h = parseHashParams();
+      if (h.k) {
+        const cleanHash = h.view ? ('#' + h.view) : '';
+        try { history.replaceState(null, '', location.pathname + location.search + cleanHash); } catch (e) {}
+        if (!aesKey) {
+          await unlockWithPasscode(h.k, true, h.view || 'review');
+        } else if (h.view) {
+          await switchView(h.view);
+        }
+        return;
+      }
+      if (aesKey && (h.view === 'review' || h.view === 'warroom')) {
+        await switchView(h.view);
+      }
+    });
+
     tryAutoUnlock();
   })();
   </script>
